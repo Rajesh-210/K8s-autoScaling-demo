@@ -1,0 +1,30 @@
+##############################################################
+# VerticalPodAutoscaler (VPA)
+# Automatically recommends or sets CPU/memory limits per pod
+# Mode: "Off" = recommendations only (safe for demo)
+# Mode: "Auto" = automatically updates pod resources
+##############################################################
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: autoscaling-demo-app-vpa
+  namespace: autoscaling-demo
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autoscaling-demo-app
+
+  updatePolicy:
+    updateMode: "Off"  # Change to "Auto" to enable automatic resizing
+
+  resourcePolicy:
+    containerPolicies:
+      - containerName: autoscaling-demo-app
+        minAllowed:
+          cpu: "50m"
+          memory: "64Mi"
+        maxAllowed:
+          cpu: "1"
+          memory: "512Mi"
+        controlledResources: ["cpu", "memory"]

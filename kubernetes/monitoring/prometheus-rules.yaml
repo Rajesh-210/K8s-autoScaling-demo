@@ -1,0 +1,58 @@
+##############################################################
+# PrometheusRule: HPA Scaling Alerts
+# Alerts when HPA hits max replicas or can't scale
+##############################################################
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: autoscaling-demo-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: hpa.rules
+      interval: 30s
+      rules:
+
+        - alert: HPAReachedMaxReplicas
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas
+            == kube_horizontalpodautoscaler_spec_max_replicas
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} at max replicas"
+            description: "HPA has reached maximum replicas ({{ $value }}). Consider increasing maxReplicas or node count."
+
+        - alert: HPAScalingStuck
+          expr: |
+            kube_horizontalpodautoscaler_status_condition{condition="ScalingActive", status="false"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} scaling is stuck"
+            description: "HPA cannot scale — check metrics-server and pod resource requests."
+
+        - alert: HPAMinReplicasMismatch
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas
+            < kube_horizontalpodautoscaler_spec_min_replicas
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "HPA below min replicas for {{ $labels.horizontalpodautoscaler }}"
+            description: "Running {{ $value }} replicas — below configured minimum."
+
+        - alert: PodPendingTooLong
+          expr: |
+            kube_pod_status_phase{namespace="autoscaling-demo", phase="Pending"} == 1
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod pending in autoscaling-demo namespace"
+            description: "Pod {{ $labels.pod }} has been Pending for 3+ minutes — Cluster Autoscaler may need to add a node."

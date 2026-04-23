@@ -1,0 +1,10 @@
+##############################################################
+# Namespace
+##############################################################
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: autoscaling-demo
+  labels:
+    name: autoscaling-demo
+    managed-by: rajesh-devops

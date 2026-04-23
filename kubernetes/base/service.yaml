@@ -1,0 +1,19 @@
+##############################################################
+# Service: autoscaling-demo-app
+##############################################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: autoscaling-demo-app
+  namespace: autoscaling-demo
+  labels:
+    app: autoscaling-demo-app
+spec:
+  type: LoadBalancer
+  selector:
+    app: autoscaling-demo-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP

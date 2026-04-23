@@ -1,0 +1,57 @@
+##############################################################
+# HorizontalPodAutoscaler (HPA v2)
+# Scales pods based on CPU AND memory utilization
+# Min: 2 pods → Max: 10 pods
+##############################################################
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autoscaling-demo-app-hpa
+  namespace: autoscaling-demo
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autoscaling-demo-app
+
+  minReplicas: 2
+  maxReplicas: 10
+
+  metrics:
+    # Scale up when average CPU > 50% of request (100m)
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+
+    # Scale up when average memory > 70% of request (128Mi)
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+  behavior:
+    # Scale UP fast - 2 pods every 30s during high load
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 30
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+      selectPolicy: Max
+
+    # Scale DOWN slow - wait 3min of low load before removing pods
+    scaleDown:
+      stabilizationWindowSeconds: 180
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+      selectPolicy: Min
